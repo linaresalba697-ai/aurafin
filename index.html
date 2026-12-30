@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0d9488" />
-    <title>AuraFin · Patrimonio y Presupuesto Mensual</title>
+    <title>AuraFin · Patrimonio, Objetivo de Ahorro y Presupuesto</title>
     <style>
       :root {
         color-scheme: light;
@@ -131,6 +131,15 @@
       .acc-chip-name { font-size: 0.73rem; opacity: 0.9; font-weight: 700; }
       .acc-chip-bal { font-size: 0.98rem; font-weight: 900; margin-top: 2px; }
 
+      .savings-goal-card {
+        background: linear-gradient(135deg, #ecfdf5, #e6f7f5);
+        border: 1.5px solid #6ee7b7;
+        border-radius: 18px;
+        padding: 15px;
+        margin-bottom: 14px;
+        box-shadow: var(--shadow);
+      }
+
       .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
       @media (min-width: 600px) { .kpi-grid.cols-4 { grid-template-columns: repeat(4, 1fr); } }
       .kpi {
@@ -244,13 +253,14 @@
       .badge.inc { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
       .badge.trf { background: #f3e8ff; color: #6b21a8; border-color: #e9d5ff; }
 
-      .budget-row { padding: 10px 0; border-bottom: 1px solid var(--border); }
+      .budget-row { padding: 11px 0; border-bottom: 1px solid var(--border); }
       .budget-row:last-child { border-bottom: none; }
       .budget-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; font-weight: 700; margin-bottom: 5px; gap: 6px; flex-wrap: wrap; }
       .bar-track { width: 100%; height: 9px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
       .bar-fill { height: 100%; border-radius: 999px; background: var(--primary); transition: width 0.2s ease; }
       .bar-fill.warn { background: var(--warn); }
       .bar-fill.over { background: var(--expense); }
+      .bar-fill.goal { background: var(--income); }
 
       .transfer-plan-item {
         background: var(--surface-soft);
@@ -447,22 +457,36 @@
 
       <!-- 2. PLAN DÍA 1 Y PRESUPUESTO -->
       <section id="view-budgets" class="view">
+        <!-- OBJETIVO DE AHORRO (NO ES GASTO) -->
+        <div class="savings-goal-card">
+          <div class="tx-top" style="align-items:center;margin-bottom:6px;">
+            <h2 style="margin:0;color:#065f46;">🐷 Objetivo de Ahorro (<span id="savingsMonthTitle"></span>)</h2>
+            <button type="button" class="btn btn-primary btn-sm" id="btnEditSavingsGoal">Fijar meta</button>
+          </div>
+          <p class="desc" style="color:#047857;margin-bottom:10px;">
+            Tu meta de ahorro mensual va directa a tu cuenta de ahorro. <strong>Nunca computa como gasto.</strong>
+          </p>
+          <div id="savingsGoalBox"></div>
+        </div>
+
+        <!-- MOVIMIENTOS ENTRE CUENTAS DÍA 1 -->
         <div class="card">
           <div class="tx-top" style="align-items:center;margin-bottom:8px;">
             <h2 style="margin:0;">🗓️ Plan Día 1 · Movimientos entre cuentas</h2>
           </div>
           <p class="desc">
-            Calcula automáticamente cuánto dinero falta en cada cuenta para cubrir el presupuesto de <strong><span id="planMonthTitle"></span></strong> y te sugiere qué transferir desde tu cuenta principal.
+            Suma tu <strong>objetivo de ahorro</strong> y tus <strong>partidas presupuestadas</strong> por cuenta para indicarte qué transferir desde tu cuenta principal el día 1.
           </p>
           <div id="dayOneTransfers"></div>
         </div>
 
+        <!-- CATEGORÍAS PERSONALIZADAS DE GASTOS -->
         <div class="card">
           <div class="tx-top" style="align-items:center;margin-bottom:8px;">
-            <h2 style="margin:0;">🎯 Presupuesto mensual (<span id="budgetMonthTitle"></span>)</h2>
-            <button type="button" class="btn btn-primary btn-sm" id="btnEditBudgets">Configurar Día 1</button>
+            <h2 style="margin:0;">🎯 Mis categorías de gasto (<span id="budgetMonthTitle"></span>)</h2>
+            <button type="button" class="btn btn-primary btn-sm" id="btnOpenCatModal">+ Añadir categoría</button>
           </div>
-          <p class="desc">Asigna cuánto vas a destinar a cada categoría este mes y desde qué cuenta se pagará.</p>
+          <p class="desc">Crea tus propias categorías de gastos fijos y variables adaptadas a tu día a día.</p>
           <div id="budgetBars"></div>
         </div>
       </section>
@@ -502,7 +526,7 @@
 
         <div class="card">
           <h2>💾 Copia de seguridad (JSON)</h2>
-          <p class="desc">Tus cuentas, saldos, presupuestos y movimientos se guardan localmente en tu navegador.</p>
+          <p class="desc">Tus cuentas, saldos, objetivo de ahorro, categorías y movimientos se guardan localmente en tu navegador.</p>
           <div class="btn-row">
             <button type="button" class="btn btn-soft" id="btnExport">⬇️ Exportar JSON</button>
             <button type="button" class="btn btn-soft" id="btnImportTrigger">⬆️ Importar JSON</button>
@@ -541,7 +565,7 @@
 
           <div class="field">
             <label for="txTitle">Concepto</label>
-            <input id="txTitle" type="text" required placeholder="Ej. Alquiler / Compra / Nómina / Traspaso ahorro" />
+            <input id="txTitle" type="text" required placeholder="Ej. Alquiler / Compra / Nómina" />
           </div>
 
           <div class="grid-2" id="accountFields">
@@ -589,7 +613,7 @@
           <h2>Tus cuentas y saldos actuales</h2>
           <button type="button" class="modal-close" id="btnCloseAccountsModal">×</button>
         </div>
-        <p class="desc">Ajusta el saldo real que tienes hoy en cada cuenta o añade nuevas (banco, ahorro, efectivo, hucha). Los movimientos futuros actualizarán estos saldos automáticamente.</p>
+        <p class="desc">Ajusta el saldo real que tienes hoy en cada cuenta o añade nuevas.</p>
         <div id="accountsEditList"></div>
         <div class="card" style="background:var(--surface-soft);margin-top:10px;margin-bottom:0;">
           <h2 style="font-size:0.9rem;">+ Añadir nueva cuenta</h2>
@@ -617,18 +641,71 @@
       </div>
     </div>
 
-    <!-- MODAL PRESUPUESTO DÍA 1 -->
-    <div id="budgetModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <!-- MODAL OBJETIVO DE AHORRO -->
+    <div id="savingsModal" class="modal-backdrop" role="dialog" aria-modal="true">
       <div class="modal-sheet">
         <div class="modal-head">
-          <h2>Presupuesto del mes y cuenta asignada</h2>
-          <button type="button" class="modal-close" id="btnCloseBudgetModal">×</button>
+          <h2>Objetivo de ahorro mensual</h2>
+          <button type="button" class="modal-close" id="btnCloseSavingsModal">×</button>
         </div>
-        <p class="desc">Define el importe presupuestado para este mes y desde qué cuenta se pagará cada categoría.</p>
-        <form id="budgetForm">
-          <div id="budgetInputs"></div>
+        <p class="desc">Este importe se sumará automáticamente a tu plan de transferencias del día 1 hacia tu cuenta de ahorro, sin contarse nunca como un gasto.</p>
+        <form id="savingsForm">
+          <div class="grid-2">
+            <div class="field">
+              <label for="savTarget">Meta de ahorro este mes (€)</label>
+              <input id="savTarget" type="number" step="10" min="0" required placeholder="400" />
+            </div>
+            <div class="field">
+              <label for="savAccount">Cuenta destino de ahorro</label>
+              <select id="savAccount"></select>
+            </div>
+          </div>
           <div class="btn-row">
-            <button type="submit" class="btn btn-primary">Guardar presupuesto</button>
+            <button type="submit" class="btn btn-primary">Guardar objetivo</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL CREAR / EDITAR CATEGORÍA PERSONALIZADA -->
+    <div id="catModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h2 id="catModalTitle">Nueva categoría de gasto</h2>
+          <button type="button" class="modal-close" id="btnCloseCatModal">×</button>
+        </div>
+        <form id="catForm">
+          <input type="hidden" id="catId" />
+          <div class="grid-2">
+            <div class="field">
+              <label for="catIcon">Icono (emoji)</label>
+              <input id="catIcon" type="text" maxlength="4" value="📌" required />
+            </div>
+            <div class="field">
+              <label for="catName">Nombre de la categoría</label>
+              <input id="catName" type="text" required placeholder="Ej. Alquiler / Supermercado / Triatlón" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="catNature">Tipo de partida</label>
+              <select id="catNature">
+                <option value="fixed">📌 Gasto Fijo</option>
+                <option value="variable">🛒 Gasto Variable</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="catLimit">Presupuesto mensual (€)</label>
+              <input id="catLimit" type="number" step="5" min="0" required placeholder="300" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="catAccount">Cuenta desde la que se paga</label>
+            <select id="catAccount"></select>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Guardar categoría</button>
+            <button type="button" class="btn btn-danger" id="btnDeleteCat" style="display:none;">Eliminar</button>
           </div>
         </form>
       </div>
@@ -646,20 +723,8 @@
     <div id="toast" class="toast"></div>
 
     <script>
-      const STORAGE_KEY = "aurafin_state_v2";
+      const STORAGE_KEY = "aurafin_state_v3";
       const MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-
-      const CATEGORIES = {
-        housing: { label: "Vivienda y Recibos", icon: "🏠", defaultBudget: 750, defaultRole: "fixed" },
-        subs: { label: "Suscripciones y Móvil", icon: "📱", defaultBudget: 60, defaultRole: "fixed" },
-        food: { label: "Supermercado", icon: "🛒", defaultBudget: 280, defaultRole: "daily" },
-        leisure: { label: "Ocio y Restaurantes", icon: "🍽️", defaultBudget: 160, defaultRole: "daily" },
-        sport: { label: "Deporte y Material", icon: "🏅", defaultBudget: 110, defaultRole: "daily" },
-        transport: { label: "Transporte", icon: "🚆", defaultBudget: 90, defaultRole: "daily" },
-        health: { label: "Salud y Cuidado", icon: "🩺", defaultBudget: 70, defaultRole: "daily" },
-        savings_goal: { label: "Ahorro Programado", icon: "🐷", defaultBudget: 300, defaultRole: "savings" },
-        other: { label: "Otros / Imprevistos", icon: "📦", defaultBudget: 100, defaultRole: "daily" }
-      };
 
       function currentMonthStr() {
         return new Date().toISOString().slice(0, 7);
@@ -674,15 +739,6 @@
         ];
       }
 
-      function defaultMonthPlan(accounts) {
-        const plan = {};
-        Object.entries(CATEGORIES).forEach(([k, v]) => {
-          const acc = accounts.find((a) => a.role === v.defaultRole) || accounts[0];
-          plan[k] = { limit: v.defaultBudget, accountId: acc ? acc.id : "acc-main" };
-        });
-        return plan;
-      }
-
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -693,6 +749,7 @@
                 activeMonth: p.activeMonth || currentMonthStr(),
                 privacy: Boolean(p.privacy),
                 accounts: p.accounts.length ? p.accounts : defaultAccounts(),
+                categories: Array.isArray(p.categories) ? p.categories : [],
                 monthPlans: p.monthPlans || {},
                 transactions: Array.isArray(p.transactions) ? p.transactions : []
               };
@@ -700,11 +757,18 @@
           }
         } catch {}
         const accs = defaultAccounts();
+        const saveAcc = accs.find((a) => a.role === "savings") || accs[0];
         return {
           activeMonth: currentMonthStr(),
           privacy: false,
           accounts: accs,
-          monthPlans: { [currentMonthStr()]: defaultMonthPlan(accs) },
+          categories: [], // Arranca vacío para que añadas tus propias categorías
+          monthPlans: {
+            [currentMonthStr()]: {
+              savingsGoal: { target: 0, accountId: saveAcc.id },
+              limits: {}
+            }
+          },
           transactions: []
         };
       }
@@ -715,9 +779,19 @@
         if (!state.monthPlans[ym]) {
           const keys = Object.keys(state.monthPlans).sort();
           const last = keys[keys.length - 1];
-          state.monthPlans[ym] = last
-            ? JSON.parse(JSON.stringify(state.monthPlans[last]))
-            : defaultMonthPlan(state.accounts);
+          const saveAcc = state.accounts.find((a) => a.role === "savings") || state.accounts[0];
+          if (last) {
+            state.monthPlans[ym] = JSON.parse(JSON.stringify(state.monthPlans[last]));
+          } else {
+            const lims = {};
+            state.categories.forEach((c) => {
+              lims[c.id] = { limit: c.defaultLimit || 0, accountId: c.accountId || state.accounts[0]?.id };
+            });
+            state.monthPlans[ym] = {
+              savingsGoal: { target: 0, accountId: saveAcc?.id || "" },
+              limits: lims
+            };
+          }
         }
         return state.monthPlans[ym];
       }
@@ -750,6 +824,7 @@
         return `${MONTHS[idx] || m} ${y}`;
       }
 
+      // Modo privacidad
       const privacyBtn = document.getElementById("btnTogglePrivacy");
       privacyBtn.addEventListener("click", () => {
         state.privacy = !state.privacy;
@@ -758,6 +833,7 @@
         showToast(state.privacy ? "Importes ocultos (•••• €)" : "Importes visibles");
       });
 
+      // Selector de mes
       const monthInput = document.getElementById("activeMonthInput");
       monthInput.value = state.activeMonth;
       monthInput.addEventListener("change", (e) => {
@@ -767,6 +843,7 @@
         }
       });
 
+      // Pestañas
       document.querySelectorAll(".tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           const tab = btn.dataset.tab;
@@ -782,12 +859,20 @@
         document.getElementById("fAccount").innerHTML = `<option value="all">Todas las cuentas</option>` + opts;
         document.getElementById("txAccount").innerHTML = opts;
         document.getElementById("txToAccount").innerHTML = opts;
+        document.getElementById("savAccount").innerHTML = opts;
+        document.getElementById("catAccount").innerHTML = opts;
       }
 
-      const catOptionsHtml = Object.entries(CATEGORIES)
-        .map(([k, v]) => `<option value="${k}">${v.icon} ${v.label}</option>`)
-        .join("");
-      document.getElementById("txCategory").innerHTML = catOptionsHtml;
+      function populateCategorySelect() {
+        const sel = document.getElementById("txCategory");
+        if (!state.categories.length) {
+          sel.innerHTML = `<option value="general">📦 Sin categoría (General)</option>`;
+        } else {
+          sel.innerHTML = state.categories
+            .map((c) => `<option value="${c.id}">${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`)
+            .join("") + `<option value="general">📦 Otros / Sin categoría</option>`;
+        }
+      }
 
       function applyTxToAccounts(tx, sign = 1) {
         const amt = Number(tx.amount) * sign;
@@ -805,6 +890,7 @@
         }
       }
 
+      // Modal Movimiento
       function setTxType(type) {
         document.getElementById("txType").value = type;
         document.querySelectorAll("#typeSelector .type-pill").forEach((b) => {
@@ -819,6 +905,17 @@
         btn.addEventListener("click", () => setTxType(btn.dataset.type));
       });
 
+      // Al elegir categoría en el gasto, autocompletar naturaleza (fijo/variable) y cuenta asociada
+      document.getElementById("txCategory").addEventListener("change", (e) => {
+        const cat = state.categories.find((c) => c.id === e.target.value);
+        if (cat) {
+          document.getElementById("txNature").value = cat.nature;
+          const plan = getPlanForMonth();
+          const accId = plan.limits[cat.id]?.accountId || cat.accountId;
+          if (accId) document.getElementById("txAccount").value = accId;
+        }
+      });
+
       const txModal = document.getElementById("txModal");
       const closeTxModal = () => txModal.classList.remove("open");
       document.getElementById("btnCloseTxModal").addEventListener("click", closeTxModal);
@@ -830,6 +927,7 @@
 
       function openTxModal(item = null, preset = {}) {
         populateAccountSelects();
+        populateCategorySelect();
         document.getElementById("txModalTitle").textContent = item ? "Editar movimiento" : "Nuevo registro";
         document.getElementById("txId").value = item ? item.id : "";
         const type = item ? item.type : (preset.type || "expense");
@@ -838,11 +936,13 @@
         document.getElementById("txDate").value = item ? item.date : defaultDateForMonth();
         document.getElementById("txTitle").value = item ? item.title : (preset.title || "");
 
-        const defaultAcc = preset.accountId || state.accounts[0]?.id || "";
+        const firstMatchingCat = state.categories.find((c) => c.nature === (preset.nature || "variable")) || state.categories[0];
+        const catId = item ? (item.category || "general") : (preset.category || firstMatchingCat?.id || "general");
+        document.getElementById("txCategory").value = catId;
+
+        const defaultAcc = preset.accountId || firstMatchingCat?.accountId || state.accounts[0]?.id || "";
         document.getElementById("txAccount").value = item ? item.accountId : defaultAcc;
         document.getElementById("txToAccount").value = item ? (item.toAccountId || state.accounts[1]?.id || defaultAcc) : (preset.toAccountId || state.accounts[1]?.id || defaultAcc);
-
-        document.getElementById("txCategory").value = item ? (item.category || "food") : (preset.category || "food");
         document.getElementById("txNature").value = item ? (item.nature || "variable") : (preset.nature || "variable");
         document.getElementById("txNotes").value = item ? item.notes : "";
         document.getElementById("btnDeleteTx").style.display = item ? "inline-block" : "none";
@@ -851,11 +951,11 @@
 
       document.getElementById("btnQuickFixed").addEventListener("click", () => {
         const fixedAcc = state.accounts.find((a) => a.role === "fixed") || state.accounts[0];
-        openTxModal(null, { type: "expense", nature: "fixed", category: "housing", accountId: fixedAcc?.id });
+        openTxModal(null, { type: "expense", nature: "fixed", accountId: fixedAcc?.id });
       });
       document.getElementById("btnQuickVar").addEventListener("click", () => {
         const dailyAcc = state.accounts.find((a) => a.role === "daily") || state.accounts[0];
-        openTxModal(null, { type: "expense", nature: "variable", category: "food", accountId: dailyAcc?.id });
+        openTxModal(null, { type: "expense", nature: "variable", accountId: dailyAcc?.id });
       });
       document.getElementById("btnQuickInc").addEventListener("click", () => {
         const mainAcc = state.accounts.find((a) => a.role === "main") || state.accounts[0];
@@ -979,6 +1079,88 @@
         showToast("Cuenta añadida");
       });
 
+      // Modal Objetivo de Ahorro
+      const savingsModal = document.getElementById("savingsModal");
+      document.getElementById("btnCloseSavingsModal").addEventListener("click", () => savingsModal.classList.remove("open"));
+      document.getElementById("btnEditSavingsGoal").addEventListener("click", () => {
+        populateAccountSelects();
+        const plan = getPlanForMonth();
+        document.getElementById("savTarget").value = plan.savingsGoal?.target || 0;
+        const defaultSaveAcc = state.accounts.find((a) => a.role === "savings") || state.accounts[0];
+        document.getElementById("savAccount").value = plan.savingsGoal?.accountId || defaultSaveAcc?.id || "";
+        savingsModal.classList.add("open");
+      });
+
+      document.getElementById("savingsForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const plan = getPlanForMonth();
+        plan.savingsGoal = {
+          target: Math.max(0, Number(document.getElementById("savTarget").value) || 0),
+          accountId: document.getElementById("savAccount").value
+        };
+        saveState();
+        savingsModal.classList.remove("open");
+        showToast("Objetivo de ahorro actualizado");
+      });
+
+      // Modal Categorías Personalizadas
+      const catModal = document.getElementById("catModal");
+      document.getElementById("btnCloseCatModal").addEventListener("click", () => catModal.classList.remove("open"));
+
+      function openCategoryModal(cat = null) {
+        populateAccountSelects();
+        const plan = getPlanForMonth();
+        document.getElementById("catModalTitle").textContent = cat ? "Editar categoría" : "Nueva categoría de gasto";
+        document.getElementById("catId").value = cat ? cat.id : "";
+        document.getElementById("catIcon").value = cat ? cat.icon : "📌";
+        document.getElementById("catName").value = cat ? cat.name : "";
+        document.getElementById("catNature").value = cat ? cat.nature : "fixed";
+        const currentLim = cat ? (plan.limits[cat.id]?.limit ?? cat.defaultLimit ?? 0) : "";
+        document.getElementById("catLimit").value = currentLim;
+
+        const defaultAcc = cat
+          ? (plan.limits[cat.id]?.accountId || cat.accountId)
+          : (state.accounts.find((a) => a.role === "fixed")?.id || state.accounts[0]?.id || "");
+        document.getElementById("catAccount").value = defaultAcc;
+        document.getElementById("btnDeleteCat").style.display = cat ? "inline-block" : "none";
+        catModal.classList.add("open");
+      }
+
+      document.getElementById("btnOpenCatModal").addEventListener("click", () => openCategoryModal(null));
+
+      document.getElementById("catForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = document.getElementById("catId").value || `cat-${Date.now()}`;
+        const icon = document.getElementById("catIcon").value.trim() || "📌";
+        const name = document.getElementById("catName").value.trim();
+        const nature = document.getElementById("catNature").value;
+        const limit = Math.max(0, Number(document.getElementById("catLimit").value) || 0);
+        const accountId = document.getElementById("catAccount").value;
+
+        const idx = state.categories.findIndex((c) => c.id === id);
+        const catObj = { id, icon, name, nature, defaultLimit: limit, accountId };
+        if (idx >= 0) state.categories[idx] = catObj;
+        else state.categories.push(catObj);
+
+        const plan = getPlanForMonth();
+        plan.limits[id] = { limit, accountId };
+
+        saveState();
+        catModal.classList.remove("open");
+        showToast("Categoría guardada");
+      });
+
+      document.getElementById("btnDeleteCat").addEventListener("click", () => {
+        const id = document.getElementById("catId").value;
+        if (!id || !confirm("¿Eliminar esta categoría del presupuesto?")) return;
+        state.categories = state.categories.filter((c) => c.id !== id);
+        const plan = getPlanForMonth();
+        delete plan.limits[id];
+        saveState();
+        catModal.classList.remove("open");
+        showToast("Categoría eliminada");
+      });
+
       ["fType", "fAccount", "fNature", "fSearch"].forEach((id) => {
         document.getElementById(id).addEventListener("input", renderMovements);
         document.getElementById(id).addEventListener("change", renderMovements);
@@ -1019,7 +1201,7 @@
         document.getElementById("monthKpis").innerHTML = `
           <div class="kpi"><div class="k-label">Ingresos mes</div><div class="k-val txt-in">+${fmtEur(income)}</div><div class="k-sub">Entradas</div></div>
           <div class="kpi"><div class="k-label">Gastos mes</div><div class="k-val txt-out">-${fmtEur(expense)}</div><div class="k-sub">Fijos: ${fmtEur(fixedExp)}</div></div>
-          <div class="kpi"><div class="k-label">Ahorro neto</div><div class="k-val ${balance >= 0 ? "txt-in" : "txt-out"}">${fmtEur(balance)}</div><div class="k-sub">Balance del mes</div></div>
+          <div class="kpi"><div class="k-label">Ahorro neto</div><div class="k-val ${balance >= 0 ? "txt-in" : "txt-out"}">${fmtEur(balance)}</div><div class="k-sub">Sin contar traspasos</div></div>
           <div class="kpi"><div class="k-label">Tasa ahorro</div><div class="k-val">${rate}%</div><div class="k-sub">Sobre ingresos</div></div>
         `;
 
@@ -1051,9 +1233,9 @@
         listEl.innerHTML = filtered.map((t) => {
           const isInc = t.type === "income";
           const isTrf = t.type === "transfer";
-          const cat = CATEGORIES[t.category] || { label: "Movimiento", icon: "💸" };
+          const catObj = state.categories.find((c) => c.id === t.category);
           const badgeCls = isInc ? "inc" : (isTrf ? "trf" : "");
-          const badgeTxt = isInc ? "💰 Ingreso" : (isTrf ? "⇄ Traspaso" : `${cat.icon} ${cat.label}`);
+          const badgeTxt = isInc ? "💰 Ingreso" : (isTrf ? "⇄ Traspaso" : (catObj ? `${catObj.icon} ${catObj.name}` : "📦 General"));
           const amountCls = isInc ? "txt-in" : (isTrf ? "" : "txt-out");
           const amountPrefix = isInc ? "+" : (isTrf ? "" : "-");
           const accLabel = isTrf ? `${escapeHtml(accName(t.accountId))} → ${escapeHtml(accName(t.toAccountId))}` : escapeHtml(accName(t.accountId));
@@ -1088,51 +1270,10 @@
         });
       }
 
-      // Plan Día 1 y Presupuestos
-      const budgetModal = document.getElementById("budgetModal");
-      document.getElementById("btnCloseBudgetModal").addEventListener("click", () => budgetModal.classList.remove("open"));
-      document.getElementById("btnEditBudgets").addEventListener("click", () => {
-        const plan = getPlanForMonth();
-        const accOpts = state.accounts.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join("");
-        document.getElementById("budgetInputs").innerHTML = Object.entries(CATEGORIES).map(([k, v]) => {
-          const item = plan[k] || { limit: v.defaultBudget, accountId: state.accounts[0]?.id };
-          return `
-            <div class="grid-2" style="align-items:end;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:8px;">
-              <div class="field" style="margin-bottom:0;">
-                <label for="b-lim-${k}">${v.icon} ${v.label} (€)</label>
-                <input id="b-lim-${k}" type="number" step="5" min="0" value="${item.limit}" />
-              </div>
-              <div class="field" style="margin-bottom:0;">
-                <label for="b-acc-${k}">Cuenta asignada</label>
-                <select id="b-acc-${k}">${accOpts}</select>
-              </div>
-            </div>
-          `;
-        }).join("");
-
-        Object.keys(CATEGORIES).forEach((k) => {
-          const sel = document.getElementById(`b-acc-${k}`);
-          if (sel && plan[k]?.accountId) sel.value = plan[k].accountId;
-        });
-        budgetModal.classList.add("open");
-      });
-
-      document.getElementById("budgetForm").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const plan = getPlanForMonth();
-        Object.keys(CATEGORIES).forEach((k) => {
-          plan[k] = {
-            limit: Math.max(0, Number(document.getElementById(`b-lim-${k}`).value) || 0),
-            accountId: document.getElementById(`b-acc-${k}`).value
-          };
-        });
-        saveState();
-        budgetModal.classList.remove("open");
-        showToast("Plan del Día 1 guardado");
-      });
-
+      // Render Plan Día 1: Objetivo de Ahorro + Traspasos + Categorías Personalizadas
       function renderBudgets() {
         const label = formatMonthLabel(state.activeMonth);
+        document.getElementById("savingsMonthTitle").textContent = label;
         document.getElementById("planMonthTitle").textContent = label;
         document.getElementById("budgetMonthTitle").textContent = label;
 
@@ -1142,10 +1283,30 @@
         const transfers = monthTxs.filter((t) => t.type === "transfer");
         const mainAcc = state.accounts.find((a) => a.role === "main") || state.accounts[0];
 
-        // Calcular cuánto presupuesto corresponde a cada cuenta este mes
+        // 1. Objetivo de ahorro (traspasos hacia cuenta ahorro)
+        const savTarget = Number(plan.savingsGoal?.target) || 0;
+        const savAccId = plan.savingsGoal?.accountId || (state.accounts.find((a) => a.role === "savings") || mainAcc)?.id;
+        const savAcc = state.accounts.find((a) => a.id === savAccId);
+        const savedThisMonth = transfers
+          .filter((t) => t.toAccountId === savAccId)
+          .reduce((s, t) => s + t.amount, 0);
+        const savPct = savTarget > 0 ? Math.min(100, Math.round((savedThisMonth / savTarget) * 100)) : 0;
+
+        document.getElementById("savingsGoalBox").innerHTML = `
+          <div class="budget-head" style="color:#065f46;">
+            <span>Destino: <strong>${escapeHtml(savAcc?.name || "Cuenta Ahorro")}</strong></span>
+            <span>${fmtEur(savedThisMonth)} / ${fmtEur(savTarget)} (${savPct}%)</span>
+          </div>
+          <div class="bar-track" style="background:#a7f3d0;"><div class="bar-fill goal" style="width:${savPct}%"></div></div>
+        `;
+
+        // 2. Calcular cuánto mover desde Cuenta Principal el Día 1 (Objetivo ahorro + Presupuestos por cuenta)
         const neededByAcc = {};
-        Object.entries(CATEGORIES).forEach(([k, v]) => {
-          const item = plan[k] || { limit: v.defaultBudget, accountId: mainAcc?.id };
+        if (savTarget > 0 && savAccId && savAccId !== mainAcc?.id) {
+          neededByAcc[savAccId] = (neededByAcc[savAccId] || 0) + savTarget;
+        }
+        state.categories.forEach((c) => {
+          const item = plan.limits[c.id] || { limit: c.defaultLimit || 0, accountId: c.accountId };
           if (!item.accountId || item.accountId === mainAcc?.id) return;
           neededByAcc[item.accountId] = (neededByAcc[item.accountId] || 0) + (Number(item.limit) || 0);
         });
@@ -1154,13 +1315,12 @@
         const targetAccIds = Object.keys(neededByAcc).filter((id) => neededByAcc[id] > 0);
 
         if (!targetAccIds.length || !mainAcc) {
-          dayOneEl.innerHTML = `<p class="desc" style="margin:0;">Todas las categorías están asignadas a la cuenta principal. Pulsa <strong>Configurar Día 1</strong> para repartir partidas a tus cuentas de Fijos, Día a Día o Ahorro.</p>`;
+          dayOneEl.innerHTML = `<p class="desc" style="margin:0;">Fija tu <strong>meta de ahorro</strong> arriba o añade tus <strong>categorías de gasto</strong> asignándolas a tus cuentas de Fijos o Día a Día para calcular tus movimientos del día 1.</p>`;
         } else {
           dayOneEl.innerHTML = targetAccIds.map((accId) => {
             const targetAcc = state.accounts.find((a) => a.id === accId);
             if (!targetAcc) return "";
             const budgeted = neededByAcc[accId];
-            // Cuánto ya se ha transferido este mes hacia esa cuenta
             const alreadyMoved = transfers
               .filter((t) => t.toAccountId === accId)
               .reduce((s, t) => s + t.amount, 0);
@@ -1171,7 +1331,7 @@
                 <div>
                   <div style="font-weight:800;font-size:0.9rem;">${escapeHtml(mainAcc.name)} → ${escapeHtml(targetAcc.name)}</div>
                   <div style="font-size:0.79rem;color:var(--muted);margin-top:2px;">
-                    Presupuestado: <strong>${fmtEur(budgeted)}</strong> · Saldo actual: <strong>${fmtEur(targetAcc.balance)}</strong>
+                    Planificado mes: <strong>${fmtEur(budgeted)}</strong> · Saldo cuenta: <strong>${fmtEur(targetAcc.balance)}</strong>
                   </div>
                 </div>
                 <div>
@@ -1201,7 +1361,7 @@
                 toAccountId: toAcc.id,
                 category: "transfer",
                 nature: "transfer",
-                notes: "Traspaso mensual automático Día 1"
+                notes: "Traspaso mensual Día 1"
               };
               applyTxToAccounts(tx, 1);
               state.transactions.unshift(tx);
@@ -1211,30 +1371,45 @@
           });
         }
 
-        // Barras por categoría
-        document.getElementById("budgetBars").innerHTML = Object.entries(CATEGORIES).map(([k, v]) => {
-          const item = plan[k] || { limit: v.defaultBudget, accountId: mainAcc?.id };
-          const acc = state.accounts.find((a) => a.id === item.accountId);
-          // Para ahorro programado contamos traspasos hacia esa cuenta o gastos en esa categoría
-          const spent = k === "savings_goal"
-            ? transfers.filter((t) => t.toAccountId === item.accountId).reduce((a, b) => a + b.amount, 0) +
-              expenses.filter((t) => t.category === k).reduce((a, b) => a + b.amount, 0)
-            : expenses.filter((t) => t.category === k).reduce((a, b) => a + b.amount, 0);
+        // 3. Listado de categorías personalizadas
+        const barsEl = document.getElementById("budgetBars");
+        if (!state.categories.length) {
+          barsEl.innerHTML = `<p class="desc" style="margin:0;">Todavía no has añadido ninguna categoría. Pulsa <strong>+ Añadir categoría</strong> para crear tus partidas fijas y variables (ej. Alquiler, Supermercado, Deporte...).</p>`;
+          return;
+        }
 
+        barsEl.innerHTML = state.categories.map((c) => {
+          const item = plan.limits[c.id] || { limit: c.defaultLimit || 0, accountId: c.accountId };
+          const acc = state.accounts.find((a) => a.id === item.accountId);
+          const spent = expenses.filter((t) => t.category === c.id).reduce((a, b) => a + b.amount, 0);
           const limit = Number(item.limit) || 0;
           const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : (spent > 0 ? 100 : 0);
-          const cls = k !== "savings_goal" && limit > 0 && spent > limit ? "over" : (k !== "savings_goal" && pct >= 80 ? "warn" : "");
+          const cls = limit > 0 && spent > limit ? "over" : (pct >= 80 ? "warn" : "");
 
           return `
             <div class="budget-row">
               <div class="budget-head">
-                <span>${v.icon} ${v.label} <span class="badge">🏦 ${escapeHtml(acc?.name || "Principal")}</span></span>
-                <span>${fmtEur(spent)} / ${fmtEur(limit)} (${limit > 0 ? Math.round((spent / limit) * 100) : 0}%)</span>
+                <span>
+                  ${escapeHtml(c.icon)} ${escapeHtml(c.name)}
+                  <span class="badge ${c.nature === "fixed" ? "fixed" : "var"}">${c.nature === "fixed" ? "📌 Fijo" : "🛒 Variable"}</span>
+                  <span class="badge">🏦 ${escapeHtml(acc?.name || "Principal")}</span>
+                </span>
+                <span style="display:flex;align-items:center;gap:6px;">
+                  <span>${fmtEur(spent)} / ${fmtEur(limit)}</span>
+                  <button type="button" class="btn btn-soft btn-sm" data-edit-cat="${c.id}">Editar</button>
+                </span>
               </div>
               <div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div>
             </div>
           `;
         }).join("");
+
+        barsEl.querySelectorAll("[data-edit-cat]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const found = state.categories.find((x) => x.id === btn.dataset.editCat);
+            if (found) openCategoryModal(found);
+          });
+        });
       }
 
       // Gráficas mes a mes
@@ -1282,16 +1457,36 @@
 
         const monthExp = getMonthTransactions().filter((t) => t.type === "expense");
         const totalExp = monthExp.reduce((a, b) => a + b.amount, 0);
-        document.getElementById("catBreakdown").innerHTML = Object.entries(CATEGORIES).map(([k, v]) => {
-          const sum = monthExp.filter((t) => t.category === k).reduce((a, b) => a + b.amount, 0);
+        const breakdownEl = document.getElementById("catBreakdown");
+
+        if (!state.categories.length && !monthExp.length) {
+          breakdownEl.innerHTML = `<p class="desc" style="margin:0;">Sin gastos registrados en este mes.</p>`;
+          return;
+        }
+
+        const rows = state.categories.map((c) => {
+          const sum = monthExp.filter((t) => t.category === c.id).reduce((a, b) => a + b.amount, 0);
           const share = totalExp > 0 ? Math.round((sum / totalExp) * 100) : 0;
           return `
             <div class="tx-meta" style="padding:7px 0;border-bottom:1px solid var(--border);justify-content:space-between;">
-              <span class="badge">${v.icon} ${v.label}</span>
+              <span class="badge">${escapeHtml(c.icon)} ${escapeHtml(c.name)}</span>
               <span><strong>${fmtEur(sum)}</strong> (${share}%)</span>
             </div>
           `;
-        }).join("");
+        });
+
+        const generalSum = monthExp.filter((t) => !state.categories.some((c) => c.id === t.category)).reduce((a, b) => a + b.amount, 0);
+        if (generalSum > 0) {
+          const share = totalExp > 0 ? Math.round((generalSum / totalExp) * 100) : 0;
+          rows.push(`
+            <div class="tx-meta" style="padding:7px 0;border-bottom:1px solid var(--border);justify-content:space-between;">
+              <span class="badge">📦 Otros / General</span>
+              <span><strong>${fmtEur(generalSum)}</strong> (${share}%)</span>
+            </div>
+          `);
+        }
+
+        breakdownEl.innerHTML = rows.join("");
       }
 
       // Copiar gastos fijos del mes anterior
@@ -1320,11 +1515,11 @@
 
       // Exportar / Importar JSON
       document.getElementById("btnExport").addEventListener("click", () => {
-        const blob = new Blob([JSON.stringify({ app: "AuraFin-v2", exportedAt: new Date().toISOString(), ...state }, null, 2)], { type: "application/json" });
+        const blob = new Blob([JSON.stringify({ app: "AuraFin-v3", exportedAt: new Date().toISOString(), ...state }, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `aurafin-v2-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `aurafin-v3-backup-${new Date().toISOString().slice(0, 10)}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -1346,6 +1541,7 @@
               activeMonth: p.activeMonth || currentMonthStr(),
               privacy: Boolean(p.privacy),
               accounts: p.accounts,
+              categories: Array.isArray(p.categories) ? p.categories : [],
               monthPlans: p.monthPlans || {},
               transactions: p.transactions
             };
