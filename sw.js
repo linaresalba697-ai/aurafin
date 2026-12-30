@@ -1,4 +1,4 @@
-const CACHE_NAME = "aurafin-v1-clean";
+const CACHE_NAME = "aurafin-v2-clean";
 const ASSETS = ["./", "./index.html"];
 
 self.addEventListener("install", (event) => {
