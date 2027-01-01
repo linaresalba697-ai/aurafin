@@ -533,6 +533,7 @@
               <button type="button" class="btn btn-primary btn-sm" id="btnOpenCatModal">+ Añadir</button>
             </div>
           </div>
+          <div class="kpi-grid cols-4" id="estimatedSummaryKpis" style="margin-bottom:12px;"></div>
           <p class="desc">Revisa tus categorías de gastos fijos y variables, edita su tope o bórralas directamente.</p>
           <div id="budgetBars"></div>
         </div>
@@ -1474,6 +1475,24 @@
           return getLimit(b) - getLimit(a) || a.name.localeCompare(b.name, "es", { sensitivity: "base" });
         });
 
+        const fixedCats = sortedCategories.filter((c) => c.nature === "fixed");
+        const varCats = sortedCategories.filter((c) => c.nature !== "fixed");
+
+        const estFixed = fixedCats.reduce((s, c) => s + getLimit(c), 0);
+        const estVar = varCats.reduce((s, c) => s + getLimit(c), 0);
+        const estTotal = estFixed + estVar;
+        const realFixed = expenses.filter((t) => t.nature === "fixed").reduce((s, t) => s + t.amount, 0);
+        const realVar = expenses.filter((t) => t.nature !== "fixed").reduce((s, t) => s + t.amount, 0);
+        const realTotal = expenses.reduce((s, t) => s + t.amount, 0);
+        const remaining = estTotal - realTotal;
+
+        document.getElementById("estimatedSummaryKpis").innerHTML = `
+          <div class="kpi"><div class="k-label">Fijos estimados</div><div class="k-val">${fmtEur(estFixed)}</div><div class="k-sub">Gastado: ${fmtEur(realFixed)}</div></div>
+          <div class="kpi"><div class="k-label">Variables estimados</div><div class="k-val">${fmtEur(estVar)}</div><div class="k-sub">Gastado: ${fmtEur(realVar)}</div></div>
+          <div class="kpi"><div class="k-label">Total estimado</div><div class="k-val">${fmtEur(estTotal)}</div><div class="k-sub">Gastado: ${fmtEur(realTotal)}</div></div>
+          <div class="kpi"><div class="k-label">Margen restante</div><div class="k-val ${remaining >= 0 ? "txt-in" : "txt-out"}">${fmtEur(remaining)}</div><div class="k-sub">${remaining >= 0 ? "Dentro del plan" : "Sobre presupuesto"}</div></div>
+        `;
+
         const barsEl = document.getElementById("budgetBars");
         if (!sortedCategories.length) {
           barsEl.innerHTML = `<p class="desc" style="margin:0;">Todavía no has añadido ninguna categoría. Pulsa <strong>+ Añadir</strong> para crear tus partidas fijas y variables.</p>`;
@@ -1512,9 +1531,6 @@
           const sp = items.reduce((s, c) => s + expenses.filter((t) => t.category === c.id).reduce((a, b) => a + b.amount, 0), 0);
           return `${fmtEur(sp)} / ${fmtEur(lim)}`;
         };
-
-        const fixedCats = sortedCategories.filter((c) => c.nature === "fixed");
-        const varCats = sortedCategories.filter((c) => c.nature !== "fixed");
 
         if (mode === "split") {
           barsEl.innerHTML =
@@ -1642,11 +1658,11 @@
       });
 
       document.getElementById("btnExport").addEventListener("click", () => {
-        const blob = new Blob([JSON.stringify({ app: "AuraFin-v3.1", exportedAt: new Date().toISOString(), ...state }, null, 2)], { type: "application/json" });
+        const blob = new Blob([JSON.stringify({ app: "AuraFin-v3.2", exportedAt: new Date().toISOString(), ...state }, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `aurafin-v3.1-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `aurafin-v3.2-backup-${new Date().toISOString().slice(0, 10)}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
