@@ -258,6 +258,42 @@
       .badge.trf { background: #f3e8ff; color: #6b21a8; border-color: #e9d5ff; }
       .badge.warn { background: #fef3c7; color: #92400e; border-color: #fde68a; }
 
+      .view-pills {
+        display: inline-flex;
+        gap: 4px;
+        background: var(--surface-soft);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 3px;
+        flex-wrap: wrap;
+      }
+      .view-pill {
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 0.74rem;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .view-pill.active { background: var(--primary); color: #fff; }
+
+      .group-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 12px 0 6px;
+        padding: 7px 11px;
+        border-radius: 10px;
+        background: var(--surface-soft);
+        font-size: 0.82rem;
+        font-weight: 800;
+        color: var(--primary-dark);
+      }
+
       .budget-row { padding: 11px 0; border-bottom: 1px solid var(--border); }
       .budget-row:last-child { border-bottom: none; }
       .budget-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; font-weight: 700; margin-bottom: 6px; gap: 6px; flex-wrap: wrap; }
@@ -480,9 +516,19 @@
         </div>
 
         <div class="card">
-          <div class="tx-top" style="align-items:center;margin-bottom:8px;">
+          <div class="tx-top" style="align-items:center;margin-bottom:8px;flex-wrap:wrap;">
             <h2 style="margin:0;">🎯 Lista de categorías (<span id="budgetMonthTitle"></span>)</h2>
-            <div class="btn-row" style="margin-top:0;">
+            <div class="btn-row" style="margin-top:0;align-items:center;">
+              <div class="view-pills" id="catViewMode">
+                <button type="button" class="view-pill active" data-mode="split">Separados</button>
+                <button type="button" class="view-pill" data-mode="all">Juntos</button>
+                <button type="button" class="view-pill" data-mode="fixed">Fijos</button>
+                <button type="button" class="view-pill" data-mode="variable">Variables</button>
+              </div>
+              <select id="catSortMode" class="month-input" style="padding:5px 10px;font-size:0.74rem;" aria-label="Ordenar categorías">
+                <option value="budget">Orden: Importe ↓</option>
+                <option value="alpha">Orden: A–Z</option>
+              </select>
               <button type="button" class="btn btn-soft btn-sm" id="btnCleanDupes" style="display:none;">Limpiar duplicados</button>
               <button type="button" class="btn btn-primary btn-sm" id="btnOpenCatModal">+ Añadir</button>
             </div>
@@ -747,6 +793,8 @@
               return {
                 activeMonth: p.activeMonth || currentMonthStr(),
                 privacy: Boolean(p.privacy),
+                catViewMode: ["split", "all", "fixed", "variable"].includes(p.catViewMode) ? p.catViewMode : "split",
+                catSortMode: ["budget", "alpha"].includes(p.catSortMode) ? p.catSortMode : "budget",
                 accounts: p.accounts.length ? p.accounts : defaultAccounts(),
                 categories: Array.isArray(p.categories) ? p.categories : [],
                 monthPlans: p.monthPlans || {},
@@ -760,6 +808,8 @@
         return {
           activeMonth: currentMonthStr(),
           privacy: false,
+          catViewMode: "split",
+          catSortMode: "budget",
           accounts: accs,
           categories: [],
           monthPlans: {
@@ -848,6 +898,20 @@
           if (tab === "charts") renderCharts();
           if (tab === "budgets") renderBudgets();
         });
+      });
+
+      document.querySelectorAll("#catViewMode .view-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.catViewMode = btn.dataset.mode;
+          saveState();
+        });
+      });
+
+      const sortSelect = document.getElementById("catSortMode");
+      sortSelect.value = state.catSortMode || "budget";
+      sortSelect.addEventListener("change", (e) => {
+        state.catSortMode = e.target.value;
+        saveState();
       });
 
       function populateAccountSelects() {
@@ -1299,7 +1363,6 @@
         const transfers = monthTxs.filter((t) => t.type === "transfer");
         const mainAcc = state.accounts.find((a) => a.role === "main") || state.accounts[0];
 
-        // 1. Objetivo de ahorro neto conservado (entradas a ahorro - salidas desde ahorro este mes)
         const savTarget = Number(plan.savingsGoal?.target) || 0;
         const savAccId = plan.savingsGoal?.accountId || (state.accounts.find((a) => a.role === "savings") || mainAcc)?.id;
         const savAcc = state.accounts.find((a) => a.id === savAccId);
@@ -1321,7 +1384,6 @@
           <div class="bar-track" style="background:#a7f3d0;"><div class="bar-fill goal" style="width:${savPct}%"></div></div>
         `;
 
-        // 2. Plan Día 1
         const neededByAcc = {};
         if (savTarget > 0 && savAccId && savAccId !== mainAcc?.id) {
           neededByAcc[savAccId] = (neededByAcc[savAccId] || 0) + savTarget;
@@ -1391,23 +1453,38 @@
           });
         }
 
-        // 3. Lista de categorías con botón directo de borrar y limpiar duplicados
         const dupes = findDuplicateCategoryIds();
         const cleanBtn = document.getElementById("btnCleanDupes");
         cleanBtn.style.display = dupes.length ? "inline-block" : "none";
         if (dupes.length) cleanBtn.textContent = `Limpiar ${dupes.length} duplicado(s)`;
 
+        const mode = state.catViewMode || "split";
+        document.querySelectorAll("#catViewMode .view-pill").forEach((b) => {
+          b.classList.toggle("active", b.dataset.mode === mode);
+        });
+
+        const sortMode = state.catSortMode || "budget";
+        sortSelect.value = sortMode;
+        const getLimit = (c) => Number((plan.limits[c.id]?.limit ?? c.defaultLimit) || 0);
+
+        const sortedCategories = [...state.categories].sort((a, b) => {
+          if (sortMode === "alpha") {
+            return a.name.localeCompare(b.name, "es", { sensitivity: "base" });
+          }
+          return getLimit(b) - getLimit(a) || a.name.localeCompare(b.name, "es", { sensitivity: "base" });
+        });
+
         const barsEl = document.getElementById("budgetBars");
-        if (!state.categories.length) {
+        if (!sortedCategories.length) {
           barsEl.innerHTML = `<p class="desc" style="margin:0;">Todavía no has añadido ninguna categoría. Pulsa <strong>+ Añadir</strong> para crear tus partidas fijas y variables.</p>`;
           return;
         }
 
-        barsEl.innerHTML = state.categories.map((c) => {
+        const renderCatRows = (items) => items.map((c) => {
           const item = plan.limits[c.id] || { limit: c.defaultLimit || 0, accountId: c.accountId };
           const acc = state.accounts.find((a) => a.id === item.accountId);
           const spent = expenses.filter((t) => t.category === c.id).reduce((a, b) => a + b.amount, 0);
-          const limit = Number(item.limit) || 0;
+          const limit = getLimit(c);
           const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : (spent > 0 ? 100 : 0);
           const cls = limit > 0 && spent > limit ? "over" : (pct >= 80 ? "warn" : "");
 
@@ -1429,6 +1506,29 @@
             </div>
           `;
         }).join("");
+
+        const sumGroup = (items) => {
+          const lim = items.reduce((s, c) => s + getLimit(c), 0);
+          const sp = items.reduce((s, c) => s + expenses.filter((t) => t.category === c.id).reduce((a, b) => a + b.amount, 0), 0);
+          return `${fmtEur(sp)} / ${fmtEur(lim)}`;
+        };
+
+        const fixedCats = sortedCategories.filter((c) => c.nature === "fixed");
+        const varCats = sortedCategories.filter((c) => c.nature !== "fixed");
+
+        if (mode === "split") {
+          barsEl.innerHTML =
+            `<div class="group-title"><span>📌 Gastos Fijos (${fixedCats.length})</span><span>${sumGroup(fixedCats)}</span></div>` +
+            (fixedCats.length ? renderCatRows(fixedCats) : `<p class="desc">Sin gastos fijos.</p>`) +
+            `<div class="group-title"><span>🛒 Gastos Variables (${varCats.length})</span><span>${sumGroup(varCats)}</span></div>` +
+            (varCats.length ? renderCatRows(varCats) : `<p class="desc" style="margin-bottom:0;">Sin gastos variables.</p>`);
+        } else if (mode === "fixed") {
+          barsEl.innerHTML = fixedCats.length ? renderCatRows(fixedCats) : `<p class="desc" style="margin:0;">Sin gastos fijos.</p>`;
+        } else if (mode === "variable") {
+          barsEl.innerHTML = varCats.length ? renderCatRows(varCats) : `<p class="desc" style="margin:0;">Sin gastos variables.</p>`;
+        } else {
+          barsEl.innerHTML = renderCatRows(sortedCategories);
+        }
 
         barsEl.querySelectorAll("[data-edit-cat]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -1542,11 +1642,11 @@
       });
 
       document.getElementById("btnExport").addEventListener("click", () => {
-        const blob = new Blob([JSON.stringify({ app: "AuraFin-v3", exportedAt: new Date().toISOString(), ...state }, null, 2)], { type: "application/json" });
+        const blob = new Blob([JSON.stringify({ app: "AuraFin-v3.1", exportedAt: new Date().toISOString(), ...state }, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `aurafin-v3-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `aurafin-v3.1-backup-${new Date().toISOString().slice(0, 10)}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -1567,12 +1667,15 @@
             state = {
               activeMonth: p.activeMonth || currentMonthStr(),
               privacy: Boolean(p.privacy),
+              catViewMode: ["split", "all", "fixed", "variable"].includes(p.catViewMode) ? p.catViewMode : "split",
+              catSortMode: ["budget", "alpha"].includes(p.catSortMode) ? p.catSortMode : "budget",
               accounts: p.accounts,
               categories: Array.isArray(p.categories) ? p.categories : [],
               monthPlans: p.monthPlans || {},
               transactions: p.transactions
             };
             monthInput.value = state.activeMonth;
+            sortSelect.value = state.catSortMode;
             saveState();
             showToast("Copia JSON importada");
           } catch {
